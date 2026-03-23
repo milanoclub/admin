@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="az">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Milano Admin | Cloud Database Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"
+    />
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Montserrat:wght@300;400;600&display=swap");
+      body {
+        background: #030303;
+        color: white;
+        font-family: "Montserrat", sans-serif;
+      }
+      .milano-font {
+        font-family: "Cinzel", serif;
+      }
+      .glass {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(194, 163, 93, 0.1);
+        backdrop-filter: blur(20px);
+      }
+      .input-field {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 12px;
+        border-radius: 12px;
+        width: 100%;
+        color: white;
+        outline: none;
+        transition: 0.3s;
+        font-size: 13px;
+      }
+      .input-field:focus {
+        border-color: #c2a35d;
+        background: rgba(194, 163, 93, 0.05);
+      }
+
+      #drop-zone {
+        border: 2px dashed rgba(194, 163, 93, 0.2);
+        transition: 0.3s;
+      }
+      #drop-zone.dragover {
+        background: rgba(194, 163, 93, 0.1);
+        border-color: #c2a35d;
+      }
+
+      .btn-gold {
+        background: linear-gradient(135deg, #c2a35d 0%, #8a6d29 100%);
+        color: #000;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        transition: 0.3s;
+      }
+      .btn-gold:hover {
+        transform: scale(1.02);
+        filter: brightness(1.1);
+      }
+      .btn-gold:active {
+        transform: scale(0.98);
+      }
+      .btn-outline {
+        border: 1px solid rgba(194, 163, 93, 0.3);
+        color: #c2a35d;
+        transition: 0.3s;
+      }
+      .btn-outline.active {
+        background: #c2a35d;
+        color: #000;
+        border-color: #c2a35d;
+      }
+
+      .loader {
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        border-top: 2px solid #000;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        animation: spin 0.8s linear infinite;
+        display: none;
+      }
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+
+      .tab-content {
+        display: none;
+      }
+      .tab-content.active {
+        display: block;
+      }
+    </style>
+  </head>
+  <body class="p-4 md:p-10">
+    <div class="max-w-7xl mx-auto">
+      <header
+        class="flex flex-col md:flex-row justify-between items-center mb-12 border-b border-gold/10 pb-8 gap-6"
+      >
+        <div>
+          <h1 class="milano-font text-4xl text-[#c2a35d] tracking-widest">
+            MILANO ADMIN
+          </h1>
+          <p class="text-[9px] tracking-[6px] text-gray-500 uppercase mt-2">
+            Məlumat Bazası: MENU_DB & CATEGORIES
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex bg-white/5 p-1 rounded-xl border border-white/10">
+            <button
+              onclick="switchTab('menu')"
+              id="tab-btn-menu"
+              class="btn-outline active px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest"
+            >
+              Məhsullar
+            </button>
+            <button
+              onclick="switchTab('category')"
+              id="tab-btn-category"
+              class="btn-outline px-6 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest"
+            >
+              Kateqoriyalar
+            </button>
+          </div>
+          <div class="h-8 w-[1px] bg-white/10 hidden md:block"></div>
+          <button
+            onclick="fetchData()"
+            class="text-[10px] font-bold text-gray-400 hover:text-white flex items-center gap-2"
+          >
+            <i class="fa fa-sync"></i> REFRESH
+          </button>
+          <div class="flex items-center gap-3">
+            <div id="status-dot" class="w-2 h-2 rounded-full bg-gray-500"></div>
+            <span
+              id="status-text"
+              class="text-[10px] uppercase font-bold text-gray-400"
+              >Yoxlanılır...</span
+            >
+          </div>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <!-- Form Bölməsi -->
+        <div class="lg:col-span-5">
+          <div class="glass p-8 rounded-[2.5rem] sticky top-10">
+            <!-- MENU TAB -->
+            <div
+              id="tab-menu"
+              class="tab-content active animate__animated animate__fadeIn"
+            >
+              <h2 class="text-xl font-bold mb-8 flex items-center gap-3">
+                <i class="fa fa-utensils text-[#c2a35d]"></i> MENU_DB-yə Əlavə
+                Et
+              </h2>
+              <form id="menu-form" class="space-y-5">
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="col-span-2">
+                    <label
+                      class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                      >Məhsulun Adı (Name)</label
+                    >
+                    <input
+                      type="text"
+                      id="p-name"
+                      class="input-field"
+                      placeholder="Məs: Special Milano Hookah"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label
+                      class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                      >Kateqoriya (Category)</label
+                    >
+                    <select
+                      id="p-category"
+                      class="input-field cursor-pointer"
+                      required
+                    >
+                      <option value="" disabled selected>Yüklənir...</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                      >Qiymət (Price)</label
+                    >
+                    <input
+                      type="number"
+                      step="0.01"
+                      id="p-price"
+                      class="input-field"
+                      placeholder="0.00"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="col-span-2">
+                    <label
+                      class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                      >Stok Sayı (Stock)</label
+                    >
+                    <input
+                      type="number"
+                      id="p-stock"
+                      class="input-field"
+                      value="100"
+                    />
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  <label
+                    class="text-[10px] uppercase tracking-widest text-gray-500 block"
+                    >Şəkil (image_url)</label
+                  >
+                  <div
+                    id="drop-zone"
+                    class="relative group h-32 rounded-2xl flex flex-col items-center justify-center cursor-pointer hover:bg-white/5 border-dashed border-2"
+                  >
+                    <i class="fa fa-upload text-2xl text-gray-600 mb-1"></i>
+                    <p
+                      id="drop-text"
+                      class="text-[9px] text-gray-500 uppercase font-bold text-center"
+                    >
+                      Şəkli bura atın
+                    </p>
+                    <input
+                      type="file"
+                      id="p-file"
+                      class="hidden"
+                      accept="image/*"
+                    />
+                    <img
+                      id="p-preview"
+                      class="absolute inset-0 w-full h-full object-cover rounded-2xl hidden opacity-60"
+                    />
+                  </div>
+                  <input
+                    type="url"
+                    id="p-img-url"
+                    class="input-field text-[11px]"
+                    placeholder="Və ya şəkil URL yapışdırın..."
+                  />
+                </div>
+
+                <div>
+                  <label
+                    class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                    >Təsvir (Description)</label
+                  >
+                  <textarea
+                    id="p-desc"
+                    class="input-field h-24 text-sm"
+                    placeholder="Məhsul haqqında məlumat..."
+                  ></textarea>
+                </div>
+
+                <div class="p-4 bg-white/5 rounded-xl border border-white/10">
+                  <p
+                    class="text-[9px] text-gray-500 uppercase leading-relaxed italic"
+                  >
+                    Sıralama (Sort Order) avtomatik təyin ediləcək.
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full btn-gold py-5 rounded-2xl flex items-center justify-center gap-3"
+                >
+                  <span>MENU_DB-YƏ GÖNDƏR</span>
+                  <div class="loader"></div>
+                </button>
+              </form>
+            </div>
+
+            <!-- CATEGORY TAB -->
+            <div
+              id="tab-category"
+              class="tab-content animate__animated animate__fadeIn"
+            >
+              <h2 class="text-xl font-bold mb-8 flex items-center gap-3">
+                <i class="fa fa-tags text-[#c2a35d]"></i> CATEGORIES-ə Əlavə Et
+              </h2>
+              <form id="cat-form" class="space-y-5">
+                <div>
+                  <label
+                    class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                    >Kateqoriya Adı (Name)</label
+                  >
+                  <input
+                    type="text"
+                    id="c-name"
+                    class="input-field"
+                    placeholder="Məs: Drinks"
+                    required
+                  />
+                </div>
+                <div>
+                  <label
+                    class="text-[10px] uppercase tracking-widest text-gray-500 mb-2 block"
+                    >İkon (Icon - Emoji və ya HK)</label
+                  >
+                  <input
+                    type="text"
+                    id="c-icon"
+                    class="input-field"
+                    placeholder="Məs: 🍸 və ya HK"
+                    required
+                  />
+                </div>
+                <div class="p-4 bg-white/5 rounded-xl border border-white/10">
+                  <p
+                    class="text-[9px] text-gray-500 uppercase leading-relaxed italic"
+                  >
+                    Sıralama (Sort Order) avtomatik təyin ediləcək.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  class="w-full btn-gold py-5 rounded-2xl flex items-center justify-center gap-3"
+                >
+                  <span>KATEQORİYA ƏLAVƏ ET</span>
+                  <div class="loader"></div>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Siyahı Bölməsi -->
+        <div class="lg:col-span-7">
+          <div class="glass p-8 rounded-[2.5rem] min-h-[600px]">
+            <div class="flex justify-between items-center mb-8">
+              <h2 id="list-title" class="text-xl font-bold">Cari MENU_DB</h2>
+              <span
+                id="item-count"
+                class="bg-white/5 px-3 py-1 rounded-full text-[10px] font-bold text-gold"
+                >0 Element</span
+              >
+            </div>
+            <div
+              id="data-list"
+              class="grid grid-cols-1 gap-3 overflow-y-auto max-h-[800px] no-scrollbar"
+            >
+              <!-- Content populated via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw7I8MPHy6BOVSldj2SLQm3mnGf_cVaju1qEUPzWlg_nSWclEHjcghk7RAWM1JlNLGh1g/exec";
+
+let globalData = { menu: [], categories: [] };
+let activeTab = "menu";
+let editingId = null;
+
+// ===================
+// FETCH
+// ===================
+async function fetchData() {
+  try {
+    const [menuRes, catRes] = await Promise.all([
+      fetch(SCRIPT_URL + "?type=menu"),
+      fetch(SCRIPT_URL + "?type=categories"),
+    ]);
+
+    const menu = await menuRes.json();
+    const categories = await catRes.json();
+
+    globalData = { menu, categories };
+
+    document.getElementById("p-category").innerHTML =
+      "<option disabled selected>Seçin...</option>" +
+      categories.map(c =>
+        `<option value="${c.name}">${c.icon || ""} ${c.name}</option>`
+      ).join("");
+
+    renderList();
+
+  } catch (err) {
+    alert("Fetch error ❌");
+  }
+}
+
+// ===================
+// RENDER
+// ===================
+function renderList() {
+  const list = document.getElementById("data-list");
+
+  if (activeTab === "menu") {
+    list.innerHTML = globalData.menu.map(item => `
+      <div class="glass p-4 rounded-xl flex justify-between items-center">
+        <div class="flex gap-3 items-center">
+          <img src="${item.image_url}" class="w-12 h-12 rounded object-cover">
+          <div>
+            <h4 class="font-bold">${item.name}</h4>
+            <p class="text-xs text-gray-400">${item.price} AZN</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="editItem('${item.id}')" 
+          class="text-yellow-400 border px-3 py-1 rounded text-xs">EDIT</button>
+
+          <button onclick="deleteItem('${item.id}','menu')" 
+          class="text-red-500 border px-3 py-1 rounded text-xs">DELETE</button>
+        </div>
+      </div>
+    `).reverse().join("");
+
+  } else {
+    list.innerHTML = globalData.categories.map(cat => `
+      <div class="glass p-4 rounded-xl flex justify-between items-center">
+        <div>${cat.icon} ${cat.name}</div>
+        <button onclick="deleteItem('${cat.id}','category')" 
+        class="text-red-500 border px-3 py-1 rounded text-xs">DELETE</button>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("item-count").innerText =
+    (activeTab === "menu"
+      ? globalData.menu.length
+      : globalData.categories.length) + " Element";
+}
+
+// ===================
+// DELETE (FIXED)
+// ===================
+async function deleteItem(id, type) {
+  if (!confirm("Silmək istədiyinə əminsən?")) return;
+
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "delete",
+        id,
+        targetSheet: type === "menu" ? "MENU_DB" : "CATEGORIES"
+      })
+    });
+
+    const result = await res.json();
+
+    if (!result.success) {
+      alert(result.message);
+      return;
+    }
+
+    await fetchData();
+
+  } catch (err) {
+    alert("Delete error ❌");
+  }
+}
+
+// ===================
+// ADD (FIXED)
+// ===================
+async function handleSubmit(type, payload, form) {
+  const btn = form.querySelector("button");
+
+  try {
+    btn.disabled = true;
+
+    const data = {
+      ...payload,
+      targetSheet: type === "menu" ? "MENU_DB" : "CATEGORIES"
+    };
+
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+
+    if (!result.success) {
+      alert(result.message);
+      return;
+    }
+
+    await fetchData();
+    form.reset();
+
+  } catch (err) {
+    alert("Add error ❌");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ===================
+// UPDATE (FIXED)
+// ===================
+async function updateItem(data) {
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        ...data,
+        action: "update",
+        targetSheet: "MENU_DB"
+      })
+    });
+
+    const result = await res.json();
+
+    if (!result.success) {
+      alert(result.message);
+      return;
+    }
+
+    await fetchData();
+
+    editingId = null;
+    document.getElementById("menu-form").reset();
+
+  } catch (err) {
+    alert("Update error ❌");
+  }
+}
+
+// ===================
+// FORM SUBMIT
+// ===================
+
+document.getElementById("menu-form").onsubmit = (e) => {
+  e.preventDefault();
+
+  const data = {
+    id: editingId || Date.now(),
+    name: document.getElementById("p-name").value,
+    description: document.getElementById("p-desc").value,
+    category: document.getElementById("p-category").value,
+    price: document.getElementById("p-price").value,
+    image_url: document.getElementById("p-img-url").value,
+    stock: document.getElementById("p-stock").value,
+  };
+
+  if (editingId) updateItem(data);
+  else handleSubmit("menu", data, e.target);
+};
+
+
+document.getElementById("cat-form").onsubmit = (e) => {
+  e.preventDefault();
+
+  handleSubmit("category", {
+    id: Date.now(),
+    name: document.getElementById("c-name").value,
+    icon: document.getElementById("c-icon").value,
+    sort_order: globalData.categories.length + 1,
+  }, e.target);
+};
+// ===================
+// EDIT
+// ===================
+
+function editItem(id) {
+  const item = globalData.menu.find(x => x.id == id);
+  if (!item) return;
+
+  editingId = id;
+
+  document.getElementById("p-name").value = item.name;
+  document.getElementById("p-desc").value = item.description;
+  document.getElementById("p-category").value = item.category;
+  document.getElementById("p-price").value = item.price;
+  document.getElementById("p-img-url").value = item.image_url;
+  document.getElementById("p-stock").value = item.stock;
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ===================
+// TAB
+// ===================
+function switchTab(tab) {
+  activeTab = tab;
+
+  document.querySelectorAll(".tab-content").forEach(el => {
+    el.classList.remove("active");
+  });
+
+  document.getElementById("tab-" + tab).classList.add("active");
+
+  document.querySelectorAll(".btn-outline").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  document.getElementById("tab-btn-" + tab).classList.add("active");
+
+  renderList();
+}
+
+window.onload = fetchData;
+</script>
+  </body>
+</html>
